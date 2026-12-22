@@ -13,17 +13,22 @@
      portal: centro del hueco hacia la escena siguiente
      hueco:  rectángulo que ocupa la puerta o el arco [x0, y0, x1, y1]
      entra:  punto de esta foto que se alinea con el portal anterior, y su tamaño inicial dentro del hueco
+     marco:  distancia de la cámara al marco (la imprime build.py); avance: cuánto camina antes de salir; tope: hasta dónde camina
+     hoja:   el hueco tiene una puerta que se abre
      estar / salir: cuánto scroll dura cada parte, en alturas de pantalla */
   const ESC = [
-    { img: 'puerta', camara: [[672, 378, 1.02], [684, 400, 1.16]], portal: [684, 413], hueco: [587, 188, 762, 578], avance: [0, .42, .66],
-      estar: 1.0, salir: 1.7, fuego: [684, 418, 20, 22] },
-    { img: 'sala', entra: [705, 458, .8], camara: [[705, 400, 1.06], [420, 400, 1.14], [1120, 400, 1.26]], portal: [1120, 400], hueco: [1046, 275, 1193, 541], avance: [0, .3, .5],
-      estar: 2.3, salir: 1.6, fuego: [705, 464, 46, 34] },
-    { img: 'taller', entra: [700, 400, .52], camara: [[700, 390, 1.06], [1030, 390, 1.2], [412, 400, 1.3]], portal: [412, 408], hueco: [319, 284, 504, 523], avance: [0, .3, .5],
-      estar: 2.3, salir: 1.7, fuego: [330, 412, 13, 20] },
-    { img: 'noel', entra: [770, 420, .37], camara: [[770, 390, 1.05], [880, 385, 1.13]], avance: [0, .05, .05],
-      estar: 1.5, salir: 0, fuego: [430, 440, 78, 76], pecho: [880, 480, .012] }
+    { img: 'puerta', camara: [[672, 378, 1.02], [672, 392, 1.1]], portal: [672, 405], hueco: [579, 185, 766, 575], hoja: true, marco: 2.476, avance: [0, 1.0], tope: 2.1,
+      estar: 2.2, salir: 1.8 },
+    { img: 'sala', entra: [705, 440, .86], camara: [[705, 400, 1.06], [420, 400, 1.14], [1090, 400, 1.22]], portal: [1090, 400], hueco: [952, 166, 1201, 622], marco: 2.039, avance: [0, .3], tope: .55,
+      estar: 2.3, salir: 1.8, fuego: [708, 496, 122, 92], brasa: 1 },
+    { img: 'taller', entra: [520, 400, .66], camara: [[640, 400, 1.05], [1000, 390, 1.2], [440, 392, 1.3]], portal: [440, 386], hueco: [317, 269, 503, 526], marco: 2.982, avance: [0, .3], tope: .55,
+      estar: 2.3, salir: 1.8 },
+    { img: 'lejos', entra: [975, 284, .35], camara: [[830, 390, 1.05]], estar: 2.8, salir: 0, fuego: [453, 458, 150, 132], brasa: .15, figura: 1.5, pecho: [985, 385, .006] }
   ]
+  /* Papá Noel: se camina hacia él sobre la foto lejana y, cuando ambas coinciden, sigue la foto de cerca.
+     La foto de cerca equivale a la lejana avanzada T, con el rumbo F y el ajuste Z, G (medido comparando las dos fotos). */
+  const CERCA = { img: 'noel', camara: [880, 385, 1.13], fuego: [438, 506, 208, 168], brasa: 1.5, pecho: [880, 480, .014], cabeza: [905, 205, 190, .02], mano: [765, 305], ojos: [820, 175, 960, 265] }
+  const PASEO = { D: 1.5, T: .8995, F: [1058, 368], Z: .833, G: [1078.6, 396], cara: [975, 284] }
   const uv = (a) => a.map((n, j) => n / (j % 2 ? PH : PW))
   const inicio = []; let total = 0
   ESC.forEach((e, i) => { inicio[i] = total; total += e.estar + e.salir })
@@ -35,7 +40,11 @@
   let motor
   const alCargar = (i) => { if (i === 0) document.body.classList.add('lista') }
   try {
-    motor = window.Motor(lienzo, ESC.map((e) => ({ img: e.img, fuego: uv(e.fuego), pecho: e.pecho && [e.pecho[0] / PW, e.pecho[1] / PH, quieto ? 0 : e.pecho[2]] })), alCargar)
+    motor = window.Motor(lienzo, [...ESC, CERCA].map((e) => ({
+      img: e.img, fuego: e.fuego && uv(e.fuego), brasa: e.brasa, figura: e.figura, ojos: e.ojos && uv(e.ojos), mano: e.mano && uv(e.mano),
+      pecho: e.pecho && [e.pecho[0] / PW, e.pecho[1] / PH, quieto ? 0 : e.pecho[2]],
+      cabeza: e.cabeza && [e.cabeza[0] / PW, e.cabeza[1] / PH, e.cabeza[2] / PH, quieto ? 0 : e.cabeza[3]]
+    })), alCargar)
   } catch (err) { console.error('Motor no disponible:', err); motor = { plano: true, listo: () => false, dibujar() {} } }
 
   /* ---------- Cámara ---------- */
@@ -63,45 +72,89 @@
     raton.tx = e.clientX / innerWidth - .5; raton.ty = e.clientY / innerHeight - .5
   }, { passive: true })
 
+  /* Caminar: el paso depende del avance, no del reloj; si el scroll se detiene, la cámara se queda quieta */
+  const PASOS = 2.7 // pasos por pantalla de scroll
+  function vaiven(p, fuerza) {
+    if (quieto) return [0, 0]
+    const f = p * PASOS * Math.PI
+    return [Math.sin(f) * .0035 * vh * fuerza, Math.abs(Math.sin(f)) * -.0085 * vh * fuerza]
+  }
+  const ABRE = [.5, 1.02] // tramo del acercamiento en que se abre la puerta
+
+  /* Tramo final: k va de 0 (recién cruzado el arco) a 1 (frente a él) */
+  function haciaNoel(te, m, vv, capa, uvde) {
+    const { D, T, F, Z, G, cara } = PASEO, n = ESC.length, fin = encuadre(CERCA.camara), b0 = encuadre(ESC[n - 1].camara[0])
+    const k = suave(seg(te, 0, .8)), MT = D / (D - T), M = Math.pow(MT, k), t = D * (1 - 1 / M)
+    const S = b0[2] * Math.pow(Z * fin[2] / b0[2], k)
+    const cerca = cara.map((v, j) => Z * MT * (v - F[j]) + G[j]) // la misma cara en la foto de cerca
+    const s0 = pantalla(cara, b0), s1 = pantalla(cerca, fin), scr = [mez(s0[0], s1[0], k) + vv[0], mez(s0[1], s1[1], k) + vv[1]]
+    const extra = 1 + .06 * suave(seg(te, .72, 1)), sn = Math.max(1, fin[2] * M * S / (MT * Z * fin[2]) * extra)
+    const C = cara.map((v, j) => M * (v - F[j]) + F[j] - (scr[j] - (j ? vh : vw) / 2) / (cubre * S))
+    const l = capa({ i: n - 1, m, c: uvde(C), s: S, f: uvde(F), t }), cc = encuadre([...centro(cerca, scr, sn), sn])
+    const c = capa({ i: n, m: m.map((v) => v * .8), c: uvde(cc), s: sn, f: uvde(CERCA.camara), t: 0, alpha: junto })
+    meta1 = k > .93 && motor.listo(n) ? 1 : 0
+    return junto >= 1 ? [c] : junto <= 0 ? [l] : [l, c]
+  }
+  let junto = 0, meta1 = 0 // fundido entre las dos fotos: va por tiempo, así nunca queda a medias
+
   function capasEn(p) {
     let i = ESC.length - 1
     while (i > 0 && p < inicio[i]) i--
-    const e = ESC[i], local = p - inicio[i]
-    const te = lim(local / e.estar), xs = e.salir ? lim((local - e.estar) / e.salir) : 0
-    const base = estado(i, te), foco = e.portal || e.camara[1]
+    const e = ESC[i], local = p - inicio[i], ultima = !e.salir
+    const te = lim(local / e.estar), xs = ultima ? 0 : lim((local - e.estar) / e.salir), x = suave(xs)
+    const base = ultima ? encuadre(e.camara[0]) : estado(i, te), foco = e.portal
     const m = quieto ? [0, 0] : [-raton.x * .022, -raton.y * .014]
     const capa = (o) => ({ m, blur: 0, alpha: 1, luz: 1, hueco: 0, ...o })
     const uvde = (c) => [c[0] / PW, c[1] / PH]
-    const plano = quieto || motor.plano
-    const av = plano ? 0 : e.avance[0] + (e.avance[1] - e.avance[0]) * suave(te)
+    const plano = quieto || motor.plano, hay = !ultima && motor.listo(i + 1)
+    const fuerza = (ultima ? .6 * (1 - seg(te, .5, .8)) : .35 + .65 * Math.sin(Math.PI * xs)) * (i ? 1 : lim(te * 5))
+    const vv = vaiven(p, fuerza)
+    const mover = (c, s) => [c[0] - vv[0] / (cubre * s), c[1] - vv[1] / (cubre * s)]
 
-    if (xs <= 0) return { i, xs: 0, capas: [capa({ i, c: uvde(base), s: base[2], f: uvde(foco), t: av })] }
+    if (!ultima) junto = meta1 = 0
+    if (plano) {
+      const fin = encuadre(CERCA.camara), n = ESC.length
+      if (ultima) return { i, xs, abierta: 1, capas: [capa({ i: n, c: uvde(fin), s: fin[2], f: [.5, .5], t: 0 })] }
+      const capas = [capa({ i, c: uvde(base), s: base[2], f: uvde(foco), t: 0 })]
+      if (xs > 0) { const u = i + 2 === n, b0 = u ? fin : encuadre(ESC[i + 1].camara[0]); capas.push(capa({ i: u ? n : i + 1, c: uvde(b0), s: b0[2], f: [.5, .5], t: 0, alpha: x })) }
+      return { i, xs, capas, abierta: 1 }
+    }
+    if (ultima) return { i, xs, abierta: 0, capas: haciaNoel(te, m, vv, capa, uvde) }
+    const paso = e.hoja ? te * te * (1.6 - .6 * te) : suave(te)
+    const av = mez(e.avance[0], e.avance[1], paso)
+    if (!hay || (xs <= 0 && !e.hoja)) return { i, xs, abierta: 0, capas: [capa({ i, c: uvde(mover(base, base[2])), s: base[2], f: uvde(foco), t: av })] }
 
-    const sig = ESC[i + 1], hay = motor.listo(i + 1)
-    const x = suave(xs), b0 = encuadre(sig.camara[0]), q = sig.entra
-    if (plano) return { i, xs, capas: [
-      capa({ i, c: uvde(base), s: base[2], f: uvde(foco), t: 0 }),
-      capa({ i: i + 1, c: uvde(b0), s: b0[2], f: [.5, .5], t: 0, alpha: x })] }
-
-    // Al acercarnos a distancia (1-u) del marco, éste crece 1/(1-u); lo que hay detrás crece mucho menos.
-    const z = Math.pow(ZMAX, x), u = (1 - 1 / z) / (1 - 1 / ZMAX)
+    /* El marco está a distancia D. Al avanzar t crece D/(D-t); lo que hay detrás crece mucho menos.
+       Se camina de verdad hasta 'tope' y el último tramo, ya con el marco casi fuera de la vista, se completa con zoom. */
+    const sig = ESC[i + 1], b0 = encuadre(sig.camara[0]), q = sig.entra, D = e.marco
+    const M0 = D / (D - e.avance[1]), z = Math.pow(ZMAX / M0 * 1.05, x)
+    const M = xs > 0 ? M0 * z : D / (D - av)
+    const t = Math.min(D * (1 - 1 / M), e.tope), sA = base[2] * M * (D - t) / D
+    const u = (1 - 1 / z) / (1 - M0 / (ZMAX * 1.05))
     const scr0 = pantalla(e.portal, base), scr1 = pantalla(q, b0)
-    const scr = [mez(scr0[0], scr1[0], u), mez(scr0[1], scr1[1], u)]
-    const sA = base[2] * z
-    const d0 = b0[2] / (q[2] * base[2]) - 1
-    let sB = b0[2] / (1 + d0 * (1 - u))
+    const scr = [mez(scr0[0], scr1[0], u) + vv[0], mez(scr0[1], scr1[1], u) + vv[1]]
+    const mA = [m[0] * (1 - x), m[1] * (1 - x)], mB = [m[0] * x, m[1] * x]
+    // dónde queda el marco en pantalla (el mouse también lo corre un poco)
+    const K = cubre * base[2] * M, kz = cubre * sA
+    const org = [scr[0] - mA[0] * PW * kz / (D - t), scr[1] - mA[1] * PH * kz / (D - t)]
+    const hu = e.hueco.map((v, j) => (v - e.portal[j % 2]) * K)
+    const g = 6 + 6 * M
+    const ox0 = Math.max(0, org[0] + hu[0] - g), ox1 = Math.min(vw, org[0] + hu[2] + g)
+    const oy0 = Math.max(0, org[1] + hu[1] - g), oy1 = Math.min(vh, org[1] + hu[3] + g)
+
     // La foto de atrás siempre debe tapar la parte visible del hueco: si no alcanza, crece o se corre.
-    const HOLGURA = 1.3, ko = cubre * sA * HOLGURA, hu = e.hueco
-    const ox0 = Math.max(0, scr[0] + (hu[0] - e.portal[0]) * ko), ox1 = Math.min(vw, scr[0] + (hu[2] - e.portal[0]) * ko)
-    const oy0 = Math.max(0, scr[1] + (hu[1] - e.portal[1]) * ko), oy1 = Math.min(vh, scr[1] + (hu[3] - e.portal[1]) * ko)
-    sB = Math.max(sB, (ox1 - ox0) / (PW * cubre), (oy1 - oy0) / (PH * cubre))
-    const kb = cubre * sB
+    const d0 = b0[2] / (q[2] * base[2]) - 1
+    const sB = Math.max(b0[2] / (1 + d0 * (1 - u)), (ox1 - ox0) / (PW * cubre), (oy1 - oy0) / (PH * cubre)), kb = cubre * sB
     const scrB = [lim(scr[0], ox1 - (PW - q[0]) * kb, ox0 + q[0] * kb), lim(scr[1], oy1 - (PH - q[1]) * kb, oy0 + q[1] * kb)]
-    const abre = hay ? suave(seg(xs, .02, .22)) : 0
-    const capas = []
-    if (abre > 0) capas.push(capa({ i: i + 1, c: uvde(centro(q, scrB, sB)), s: sB, f: uvde(q), t: 0, corte: [ox0, oy0, ox1, oy1], luz: mez(.86, 1, u) }))
-    if (xs < 1) capas.push(capa({ i, c: uvde(centro(e.portal, scr, sA)), s: sA, f: uvde(e.portal), t: mez(av, e.avance[2], x), hueco: abre, blur: 3.2 * seg(x, .3, .9), luz: 1 - .35 * seg(x, .4, 1) }))
-    return { i, xs, capas }
+    const giro = e.hoja ? suave(seg(te, ...ABRE)) : 1
+    const hueco = e.hoja ? 1 : suave(seg(xs, .02, .22))
+    const blur = 2.4 * seg(x, .45, .95), capas = []
+    if (giro > 0 && hueco > 0) capas.push(capa({ i: i + 1, m: mB, c: uvde(centro(q, scrB, sB)), s: sB, f: uvde(q), t: 0, corte: [ox0, oy0, ox1, oy1], luz: mez(.9, 1, u) }))
+    if (e.hoja && xs < 1) capas.push({ hoja: true, i, alpha: 1, o: org, k: K, d: 1050 / (base[2] * M), ang: giro * 1.5 + .85 * suave(seg(x, .5, .97)), blur, luz: 1,
+      rect: e.hueco.map((v, j) => v - e.portal[j % 2]), uv: [e.hueco[0] / PW, e.hueco[1] / PH, e.hueco[2] / PW, e.hueco[3] / PH] })
+    if (xs < 1) capas.push(capa({ i, m: mA, c: uvde(centro(e.portal, scr, sA)), s: sA, f: uvde(e.portal), t, hueco, blur, luz: 1 - .3 * seg(x, .5, 1),
+      calor: e.hoja ? [672 / PW, 590 / PH, giro * .95] : null }))
+    return { i, xs, capas, abierta: giro }
   }
 
   /* ---------- Aire: nieve afuera, chispas y polvo de luz adentro ---------- */
@@ -144,8 +197,10 @@
     let on = 0, hayTexto = 0
     ESC.forEach((e, i) => {
       const l = p - inicio[i]
-      const a = i === 0 ? 1 : suave(seg(l, .0, .4))
-      const b = e.salir ? 1 - suave(seg(l, e.estar - .1, e.estar + .3)) : 1
+      const ini = e.salir ? 0 : 1.95 // el último texto espera a que se llegue frente a Papá Noel
+      const a = i === 0 ? 1 : suave(seg(l, ini, ini + .4))
+      const fin = e.hoja ? .75 : e.estar - .1 // con puerta, el texto se va antes de que se abra
+      const b = e.salir ? 1 - suave(seg(l, fin, fin + .4)) : 1
       const v = l < 0 && i ? 0 : Math.min(a, b), el = textos[i]
       hayTexto = Math.max(hayTexto, v)
       el.style.opacity = v.toFixed(3); el.style.visibility = v > .01 ? 'visible' : 'hidden'; el.inert = v < .5
@@ -160,7 +215,7 @@
   }
 
   /* ---------- Bucle ---------- */
-  let cur = null, antes = 0, visible = true
+  let parpadea = 2500, abierta = 0, cur = null, antes = 0, visible = true
   const alto = () => $('.escenario').clientHeight
   const leer = () => lim((scrollY - raiz.offsetTop) / alto(), 0, total)
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) pedir() }).observe(raiz)
@@ -192,11 +247,20 @@
     if (Math.abs(cur - prev) > .0004) movio = ms
     raton.x += (raton.tx - raton.x) * Math.min(1, dt * 4); raton.y += (raton.ty - raton.y) * Math.min(1, dt * 4)
     const r = capasEn(cur), t = quieto ? 0 : ms / 1000
-    motor.dibujar(r.capas, t)
+    junto = lim(junto + (meta1 ? 1 : -1) * dt / .45)
+    // parpadeo: rápido y a intervalos irregulares
+    if (ms > parpadea + 190) parpadea = ms + azar(1900, 5200)
+    const o = (ms - parpadea) / 190
+    motor.dibujar(r.capas, t, !quieto && o > 0 && o < 1 ? Math.min(1, Math.sin(o * Math.PI) * 1.5) : 0)
     const afuera = r.i === 0 ? 1 - suave(seg(r.xs, .25, .75)) : 0
     if (!quieto) pintarAire(cur, cur - prev, dt, t, afuera)
     pintarTextos(cur)
-    if (window.Sonido) window.Sonido.mezclar(afuera, r.i + r.xs)
+    if (window.Sonido) {
+      window.Sonido.mezclar(afuera, r.i + r.xs)
+      if (Math.floor(cur * PASOS) !== Math.floor(prev * PASOS)) window.Sonido.paso(afuera > .5)
+      if (r.i === 0 && r.abierta > .02 && abierta <= .02) window.Sonido.puerta()
+      abierta = r.i === 0 ? r.abierta : 1
+    }
     if (visible && !document.hidden) pedir()
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pedir() })
@@ -221,12 +285,12 @@
     }
     viaje = requestAnimationFrame(paso)
   }
-  boton.addEventListener('click', () => viajar(total, 24))
+  boton.addEventListener('click', () => viajar(total, 28))
   aviso.addEventListener('click', parar)
   for (const ev of ['wheel', 'touchstart']) addEventListener(ev, (e) => { if (!aviso.contains(e.target)) parar() }, { passive: true })
   addEventListener('keydown', (e) => { if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' ', 'Escape'].includes(e.key) && e.target !== aviso) parar() })
   pasos.forEach((b, i) => b.addEventListener('click', () => {
-    const hasta = i === 0 ? 0 : inicio[i] + (i === ESC.length - 1 ? 1.5 : .45)
+    const hasta = i === 0 ? 0 : inicio[i] + (i === ESC.length - 1 ? ESC[i].estar : .45)
     viajar(hasta, 1.4 + Math.abs(hasta - leer()) * .45)
   }))
   document.querySelectorAll('a[href="#registro"]').forEach((a) => a.addEventListener('click', parar))
