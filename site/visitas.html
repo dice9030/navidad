@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Panel de visitas · La casa de Papá Noel</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@400;600&family=Grenze:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body class="panel">
+<header class="barra fija"><a class="marca" href="./">La casa de Papá Noel</a></header>
+<main>
+  <h1>Panel de visitas</h1>
+  <form id="acceso">
+    <label for="clave">Clave del panel</label>
+    <div><input id="clave" type="password" autocomplete="current-password" required><button class="boton">Ver visitas</button></div>
+    <p class="error" role="alert"></p>
+  </form>
+  <div id="datos" hidden>
+    <dl class="cifras"><div><dt>Ingresos a la web</dt><dd id="n-entradas"></dd></div><div><dt>Visitas registradas</dt><dd id="n-visitas"></dd></div><div><dt>Personas</dt><dd id="n-personas"></dd></div><div><dt>Registradas hoy</dt><dd id="n-hoy"></dd></div></dl>
+    <div class="acciones"><input id="buscar" type="search" placeholder="Buscar por nombre, ciudad o mensaje" aria-label="Buscar visitas"><button class="boton" id="csv" type="button">Descargar para Excel</button></div>
+    <div class="tabla"><table><thead><tr><th>N.º</th><th>Fecha</th><th>Nombre</th><th>Personas</th><th>Ciudad</th><th>Mensaje</th><th>En la web</th><th><span class="oculto">Acciones</span></th></tr></thead><tbody></tbody></table></div>
+    <p id="vacio" hidden></p>
+  </div>
+</main>
+<script src="api.js"></script><script src="panel.js"></script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+:root {
+  --noche: #0b1430; --nieve: #f3f7fd; --hielo: #cfdcf0; --rojo: #b5121f; --vino: #6d0a14; --laton: #f2bd5c; --tinta: #2a1012;
+  --titulo: 'Grenze Gotisch', 'Old English Text MT', serif; --texto: 'Grenze', Georgia, serif;
+  --margen: clamp(20px, 4.5vw, 72px);
+}
+* { box-sizing: border-box; margin: 0 }
+[hidden] { display: none !important }
+html { -webkit-text-size-adjust: 100%; scrollbar-color: var(--rojo) var(--noche) }
+body { background: var(--noche); color: var(--nieve); font: 400 1.25rem/1.45 var(--texto) }
+h1, h2 { font-family: var(--titulo); font-weight: 600; line-height: .95; text-wrap: balance }
+button, input, textarea { font: inherit; color: inherit }
+button { cursor: pointer }
+a { color: inherit }
+:focus-visible { outline: 3px solid var(--laton); outline-offset: 3px }
+::selection { background: var(--laton); color: var(--tinta) }
+.oculto { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+
+.boton { display: inline-block; border: 0; border-radius: 6px; background: var(--rojo); color: #fff; font-weight: 600; font-size: 1.25rem; line-height: 1.2; padding: .8em 1.35em; text-decoration: none; white-space: nowrap; transition: background .2s }
+.boton:hover { background: #d01b2a }
+.boton:disabled { opacity: .65; cursor: progress }
+.boton.chico { font-size: 1.1rem; padding: .55em 1em }
+
+/* Pantalla de carga */
+.cargando { overflow: hidden }
+#carga { position: fixed; inset: 0; z-index: 50; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; padding: 0 var(--margen) clamp(30px, 6vh, 64px); background: #060505 }
+#carga canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+/* resplandor del árbol sobre la noche */
+#carga::before, #carga::after { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity 1.8s }
+#carga::before { background: radial-gradient(46vh 50vh at 50% 46%, rgb(196 118 28 / .34), transparent), radial-gradient(75vh 16vh at 50% 74%, rgb(214 138 40 / .26), transparent) }
+#carga::after { background: radial-gradient(52vh 46vh at 50% 50%, rgb(150 30 34 / .22), transparent) }
+#carga.dorado::before, #carga.colores::after { opacity: 1 } #carga.colores::before { opacity: .55 }
+/* se abre en círculo desde la puerta de la casa */
+@property --r { syntax: '<length>'; inherits: false; initial-value: 0px }
+#carga.abre { --r: 120vmax; -webkit-mask: radial-gradient(circle at 51% 52%, transparent var(--r), #000 calc(var(--r) + 40px)); mask: radial-gradient(circle at 51% 52%, transparent var(--r), #000 calc(var(--r) + 40px)); transition: --r .95s cubic-bezier(.6, 0, .6, 1); pointer-events: none }
+#carga p { position: relative; z-index: 1; text-shadow: 0 0 22px #060505, 0 0 8px #060505 }
+#carga .nombre { font: 600 clamp(2.5rem, 5.4vw, 4.4rem)/1 var(--titulo) }
+#carga .frase { margin-top: .55em; font-size: 1.35rem; color: #f3d9ab }
+
+/* Barra */
+.barra { position: fixed; z-index: 10; inset: 0 0 auto; display: flex; align-items: center; gap: 18px; padding: 16px var(--margen); pointer-events: none }
+.barra { transition: transform .35s, visibility .35s } .barra.fuera { transform: translateY(-110%); visibility: hidden }
+.barra > * { pointer-events: auto }
+.marca { margin-right: auto; font: 600 1.7rem/1 var(--titulo); text-decoration: none; text-shadow: 0 1px 12px rgb(5 8 22 / .8) }
+#sonido { display: flex; align-items: center; gap: 8px; min-height: 44px; background: none; border: 0; font-size: 1.1rem; text-shadow: 0 1px 10px rgb(5 8 22 / .9) }
+#sonido svg { width: 22px; fill: currentColor; filter: drop-shadow(0 1px 4px rgb(5 8 22 / .8)) }
+#sonido .onda { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; opacity: .3 }
+#sonido[aria-pressed=true] .onda { opacity: 1 }
+
+/* Recorrido */
+#recorrido { position: relative; height: 1300svh }
+.escenario { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--noche) url(img/puerta-m.jpg) 51% 50% / cover }
+.lista .escenario { background-image: none }
+#casa, #aire { position: absolute; inset: 0; width: 100%; height: 100% }
+.sombra { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgb(7 10 26 / .6), transparent 18%), radial-gradient(90% 85% at 0% 100%, rgb(9 8 20 / .86), rgb(9 8 20 / .5) 42%, transparent 72%) }
+.texto { position: absolute; left: var(--margen); bottom: clamp(96px, 14svh, 150px); width: min(31rem, calc(100% - 2 * var(--margen))); text-shadow: 0 1px 14px rgb(5 6 16 / .75); visibility: hidden; opacity: 0 }
+.texto:first-of-type { visibility: visible; opacity: 1 }
+.texto h1, .texto h2 { font-size: clamp(3.1rem, 6.4vw, 6rem); margin-bottom: .22em }
+.texto p { max-width: 27rem; font-size: clamp(1.25rem, 1.55vw, 1.5rem) }
+.texto .boton { margin-top: 1.1em; text-shadow: none }
+.texto .ayuda { font-size: 1.1rem; margin-top: .7em; color: var(--hielo) }
+
+.pasos { position: absolute; left: var(--margen); right: var(--margen); bottom: 24px; display: flex; gap: 10px }
+.pasos button { flex: 0 1 9.5rem; min-height: 44px; padding: 8px 0 0; background: none; border: 0; border-top: 2px solid rgb(243 247 253 / .35); text-align: left; font-size: 1.1rem; line-height: 1.2; color: var(--hielo); text-shadow: 0 1px 8px rgb(5 6 16 / .9); transition: color .3s, border-color .3s }
+.pasos .hecho { border-color: var(--nieve) }
+.pasos [aria-current] { border-color: var(--laton); color: var(--laton) }
+#pausa { position: absolute; right: var(--margen); bottom: 24px; min-height: 44px; padding: 0 1.1em; border: 1px solid rgb(243 247 253 / .6); border-radius: 6px; background: rgb(9 8 20 / .7); font-size: 1.1rem }
+
+/* Registro: terciopelo rojo con borde de nieve, como el traje */
+#registro { position: relative; background: radial-gradient(70% 60% at 25% 30%, #a3121e, transparent), var(--vino); padding: clamp(130px, 15vw, 210px) var(--margen) clamp(70px, 9vw, 130px); scroll-margin-top: -40px }
+.nieve { position: absolute; top: -1px; left: 0; width: 100%; height: clamp(50px, 8vw, 116px); fill: var(--nieve); filter: drop-shadow(0 6px 10px rgb(50 0 6 / .45)) }
+.cuerpo { max-width: 1180px; margin: auto; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(36px, 6vw, 96px); align-items: start }
+.carta { background: var(--nieve); color: var(--tinta); border-radius: 10px; padding: clamp(24px, 3.4vw, 46px); box-shadow: 0 22px 50px rgb(40 0 5 / .45) }
+.carta h2, .libro h2 { font-size: clamp(2.7rem, 4.4vw, 4rem) }
+.carta h2 { color: var(--rojo) }
+.intro { margin: .3em 0 1.3em }
+.campo { margin-bottom: 1.05em }
+.campo label { display: block; font-weight: 600; margin-bottom: .25em }
+.campo small { font-weight: 400; font-size: 1.05rem; color: #6d5355 }
+.campo input, textarea, .panel input { width: 100%; min-height: 50px; padding: .45em .7em; background: #fff; border: 1.5px solid #a58b8e; border-radius: 6px; color: var(--tinta) }
+textarea { resize: vertical; display: block }
+.carta :focus-visible { outline-color: var(--rojo) }
+[aria-invalid] { border-color: var(--rojo) !important; border-width: 2px !important }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 20px }
+.cuenta { display: flex; gap: 6px }
+.cuenta input { text-align: center; appearance: textfield; -moz-appearance: textfield; min-width: 0 }
+.cuenta input::-webkit-inner-spin-button { appearance: none }
+.cuenta button { flex: 0 0 50px; border: 0; border-radius: 6px; background: #dde6f3; font-size: 1.6rem; line-height: 1 }
+.cuenta button:hover { background: var(--hielo) }
+.permiso { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 1.3em; cursor: pointer }
+.permiso input { flex: none; width: 24px; height: 24px; margin-top: 2px; accent-color: var(--rojo) }
+.error { color: #a30d1a; font-weight: 500 }
+.error:empty { display: none }
+.general { margin-top: .8em }
+#listo:focus { outline: none }
+.numero { font: 400 2rem/1 var(--titulo); margin: .5em 0 .3em }
+.numero b { font-weight: 600; font-size: clamp(6rem, 11vw, 9rem); line-height: .85; color: var(--rojo) }
+.gracias { margin-bottom: 1.3em }
+.libro { padding-top: clamp(0px, 3vw, 46px) }
+#totales { margin: .5em 0 1em; color: #ffdcd6 }
+#ultimas { list-style: none; padding: 0; max-height: 560px; overflow: auto }
+#ultimas li { padding: 15px 0; border-top: 1px solid rgb(255 220 214 / .28) }
+#ultimas b { font-weight: 600; font-size: 1.4rem }
+#ultimas span { color: #ffdcd6 }
+.dice { font-style: italic; overflow-wrap: anywhere }
+footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 26px var(--margen); font-size: 1.1rem; color: var(--hielo) }
+
+/* Panel */
+.panel main { max-width: 1240px; margin: auto; padding: 120px var(--margen) 80px }
+.panel h1 { font-size: clamp(2.8rem, 5vw, 4.4rem); margin-bottom: .5em }
+#acceso { max-width: 30rem } #acceso div { display: flex; gap: 10px; margin: .4em 0 }
+#acceso .boton, .acciones .boton { flex: none }
+.panel .error { color: #ffb3ab }
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 24px; margin-bottom: 34px }
+.cifras dt { color: var(--hielo) } .cifras dd { margin: 0; font: 600 3.6rem/1 var(--titulo); color: var(--laton) }
+.acciones { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 18px } .acciones input { flex: 1 1 260px; width: auto }
+.tabla { overflow-x: auto; background: var(--nieve); color: var(--tinta); border-radius: 8px }
+table { width: 100%; border-collapse: collapse; font-size: 1.15rem; font-variant-numeric: lining-nums tabular-nums }
+th, td { padding: 12px 14px; text-align: left; vertical-align: top } th { font-weight: 600; white-space: nowrap }
+td { border-top: 1px solid #d5dfed } td:nth-child(2) { white-space: nowrap } td:nth-child(6) { min-width: 220px; overflow-wrap: anywhere }
+td button { background: none; border: 0; color: var(--rojo); text-decoration: underline; padding: 4px 0 }
+
+@media (max-width: 760px) {
+  .barra { padding: 12px var(--margen); gap: 6px }
+  .marca { font-size: 1.35rem; max-width: 7.5em }
+  #sonido { width: 44px; justify-content: center } #sonido span { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+  .sombra { background: linear-gradient(180deg, rgb(7 10 26 / .6), transparent 16%), linear-gradient(0deg, rgb(9 8 20 / .92), rgb(9 8 20 / .66) 34%, transparent 62%) }
+  .texto { bottom: 92px }
+  .pasos button { flex: 1 1 0 }
+  #pausa { bottom: 84px; left: var(--margen); right: auto }
+  .cuerpo { grid-template-columns: minmax(0, 1fr) }
+}
+@media (max-width: 420px) { .dos { grid-template-columns: 1fr; gap: 0 } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important } #carga.abre { opacity: 0 } }

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>La casa de Papá Noel</title>
+<meta name="description" content="Entra a la casa de Papá Noel, recorre la sala y el taller, y deja tu nombre en el libro de visitas.">
+<meta name="theme-color" content="#0b1430">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%23b5121f' d='M5 24C6 10 14 3 27 12l-3 3-2 9z'/><circle cx='26' cy='14' r='4' fill='%23fff'/><rect x='3' y='22' width='22' height='6' rx='3' fill='%23fff'/></svg>">
+<link rel="preload" as="image" href="img/puerta.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@400;600&family=Grenze:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<div id="carga" role="status">
+  <canvas aria-hidden="true"></canvas>
+  <p class="nombre">La casa de Papá Noel</p>
+  <p class="frase">Es de noche en el Polo Norte</p>
+</div>
+<header class="barra">
+  <a class="marca" href="#recorrido">La casa de Papá Noel</a>
+  <button id="sonido" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="onda" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg><span>Activar sonido</span></button>
+  <a class="boton chico" href="#registro">Registrar visita</a>
+</header>
+
+<main>
+<section id="recorrido" aria-label="Recorrido por la casa">
+  <div class="escenario">
+    <canvas id="casa" role="img" aria-label="Recorrido por la casa de Papá Noel: la puerta nevada, la sala con chimenea, el taller de juguetes y Papá Noel en su sillón"></canvas>
+    <canvas id="aire" aria-hidden="true"></canvas>
+    <div class="sombra" aria-hidden="true"></div>
+
+    <article class="texto">
+      <h1>La puerta está abierta</h1>
+      <p>Pasa, que afuera hace frío. Papá Noel te espera junto a la chimenea.</p>
+      <button class="boton" id="entrar" type="button">Entrar a la casa</button>
+      <p class="ayuda">O baja a tu ritmo</p>
+    </article>
+    <article class="texto">
+      <h2>Sacúdete la nieve</h2>
+      <p>El árbol ya está encendido y las medias, colgadas. Al taller se entra por el arco de la derecha.</p>
+    </article>
+    <article class="texto">
+      <h2>Aquí nacen los juguetes</h2>
+      <p>Hay un tren a medio armar y dos caballitos por pintar. El trineo ya espera en la nieve, y al fondo alguien volvió a su sillón.</p>
+    </article>
+    <article class="texto">
+      <h2>¡Llegaste!</h2>
+      <p>Papá Noel guardó galletas para ti. Antes de irte, déjale tu nombre en el libro de visitas.</p>
+      <a class="boton" href="#registro">Registrar mi visita</a>
+    </article>
+
+    <nav class="pasos" aria-label="Partes de la casa">
+      <button type="button">Puerta</button><button type="button">Sala</button><button type="button">Taller</button><button type="button">Papá Noel</button>
+    </nav>
+    <button id="pausa" type="button" hidden>Pausar recorrido</button>
+  </div>
+</section>
+
+<section id="registro" aria-labelledby="t-registro">
+  <svg class="nieve" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H1440V58C1385 84 1330 88 1270 66 1216 46 1170 60 1122 84 1060 114 988 106 930 76 884 52 838 58 792 80 726 112 650 108 596 74 552 46 500 50 452 74 392 104 318 108 262 78 214 52 168 56 122 76 80 94 36 90 0 70Z"/></svg>
+  <div class="cuerpo">
+    <div class="carta">
+      <form id="formulario" novalidate>
+        <h2 id="t-registro">Libro de visitas</h2>
+        <p class="intro">Cuéntale a Papá Noel quién vino hoy.</p>
+        <div class="campo">
+          <label for="nombre">Tu nombre</label>
+          <input id="nombre" name="nombre" autocomplete="name" maxlength="60" required aria-describedby="e-nombre">
+          <p class="error" id="e-nombre"></p>
+        </div>
+        <div class="dos">
+          <div class="campo">
+            <label for="personas">¿Cuántos vienen?</label>
+            <div class="cuenta">
+              <button type="button" data-suma="-1" aria-label="Una persona menos">−</button>
+              <input id="personas" name="personas" type="number" inputmode="numeric" min="1" max="50" value="1" required aria-describedby="e-personas">
+              <button type="button" data-suma="1" aria-label="Una persona más">+</button>
+            </div>
+            <p class="error" id="e-personas"></p>
+          </div>
+          <div class="campo">
+            <label for="ciudad">Ciudad <small>(opcional)</small></label>
+            <input id="ciudad" name="ciudad" autocomplete="address-level2" maxlength="60">
+          </div>
+        </div>
+        <div class="campo">
+          <label for="mensaje">Mensaje para Papá Noel <small>(opcional)</small></label>
+          <textarea id="mensaje" name="mensaje" rows="3" maxlength="200"></textarea>
+        </div>
+        <label class="permiso"><input type="checkbox" name="publico"> <span>Mostrar mi primer nombre, ciudad y mensaje en esta página</span></label>
+        <button class="boton" type="submit">Registrar mi visita</button>
+        <p class="error general" id="e-general" role="alert"></p>
+      </form>
+      <div id="listo" tabindex="-1" hidden>
+        <h2>Visita registrada</h2>
+        <p class="numero">N.º <b></b></p>
+        <p class="gracias"></p>
+        <button class="boton" type="button" id="otra">Registrar otra visita</button>
+      </div>
+    </div>
+    <div class="libro">
+      <h2>Quiénes pasaron por aquí</h2>
+      <p id="totales" aria-live="polite"></p>
+      <ol id="ultimas"></ol>
+    </div>
+  </div>
+</section>
+</main>
+<footer><p>La casa de Papá Noel. Demo navideño.</p><a href="visitas.html">Panel de visitas</a></footer>
+
+<script src="arbol.js"></script><script src="carga.js"></script><script src="motor.js"></script><script src="sonido.js"></script><script src="recorrido.js"></script>
+<script src="api.js"></script><script src="registro.js"></script>
+</body>
+</html>
